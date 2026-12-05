@@ -97,7 +97,9 @@
                 const label = document.createElement("label");
                 label.htmlFor = radio.id;
                 label.textContent = name;
-                container.append(radio, label, document.createElement("br"));
+                const option = document.createElement("div");
+                option.append(radio, label);
+                container.appendChild(option);
             });
         }
 
