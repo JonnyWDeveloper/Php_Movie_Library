@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PHP Movie Library</title>
+    <link href="style.css" rel="stylesheet">
+</head>
+
+<body>
+    <main id="display">
+        <table id="movie-table" aria-label="Stored movies">
+            <caption class="blueShadow">Stored movies</caption>
+            <thead>
+                <tr>
+                    <th>&nbsp;</th>
+                    <th class="greenShadow">Title</th>
+                    <th class="greenShadow">Director</th>
+                    <th class="greenShadow">Year</th>
+                    <th class="greenShadow">Genre</th>
+                    <th class="greenShadow">Update</th>
+                    <th class="greenShadow">Delete</th>
+                </tr>
+            </thead>
+            <tbody id="movie-rows"></tbody>
+        </table>
+
+        <h2>Movies</h2>
+        <span id="error" role="alert"></span>
+
+        <form id="movie-form" style="text-align: left;">
+            <h4>Choose a genre:</h4>
+            <div id="genres"></div>
+
+            <br><label for="title">Title</label>
+            <input id="title" name="title" placeholder="Title" type="text" required><br><br>
+
+            <label for="director">Director</label>
+            <input id="director" name="director" placeholder="Director" type="text" required><br><br>
+
+            <label for="year">Year</label>
+            <input id="year" name="year" placeholder="Year" type="number" min="1888" max="2100" required><br><br><br>
+
+            <input id="submit-button" type="submit" value="Save">
+            <button id="cancel-button" type="button" hidden>Cancel edit</button>
+        </form>
+    </main>
+
+    <script>
+        const STORAGE_KEY = "php-movie-library.movies";
+        const categories = [
+            [1, "Action"], [2, "Adventure"], [3, "Animation"], [4, "Comedy"],
+            [5, "Crime"], [6, "Documentary"], [7, "Drama"], [8, "Horror"],
+            [9, "Fantasy"], [10, "Romance"], [11, "Musical"],
+            [12, "Science Fiction"], [13, "Thriller"], [14, "Western"]
+        ];
+        const seedMovies = [
+            { id: 1, title: "Really Funny Flick", director: "Henry The Laugther", year: 2012, category_id: 4 },
+            { id: 2, title: "Rickshaw In India", director: "Pjotr Burginsky", year: 2020, category_id: 6 },
+            { id: 3, title: "Good Old Wild West", director: "Colt Cowhide", year: 1948, category_id: 14 }
+        ];
+
+        let movies = loadMovies();
+        let editingId = null;
+
+        function loadMovies() {
+            try {
+                const stored = JSON.parse(localStorage.getItem(STORAGE_KEY));
+                if (Array.isArray(stored)) return stored;
+            } catch (_) {
+                // Fall back to the demo data if browser storage is unavailable or invalid.
+            }
+            return seedMovies.map(movie => ({ ...movie }));
+        }
+
+        function saveMovies() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(movies));
+        }
+
+        function categoryName(categoryId) {
+            return categories.find(([id]) => id === Number(categoryId))?.[1] || "";
+        }
+
+        function renderGenres(selectedId = null) {
+            const container = document.getElementById("genres");
+            container.replaceChildren();
+            categories.forEach(([id, name]) => {
+                const radio = document.createElement("input");
+                radio.type = "radio";
+                radio.id = `category-${id}`;
+                radio.name = "category_id";
+                radio.value = String(id);
+                radio.required = true;
+                radio.checked = Number(selectedId) === id;
+
+                const label = document.createElement("label");
+                label.htmlFor = radio.id;
+                label.textContent = name;
+                container.append(radio, label, document.createElement("br"));
+            });
+        }
+
+        function renderMovies() {
+            const tbody = document.getElementById("movie-rows");
+            tbody.replaceChildren();
+
+            movies.forEach((movie, index) => {
+                const row = document.createElement("tr");
+                const values = [
+                    String(index + 1),
+                    movie.title,
+                    movie.director,
+                    String(movie.year),
+                    categoryName(movie.category_id)
+                ];
+                values.forEach(value => {
+                    const cell = document.createElement("th");
+                    cell.textContent = value;
+                    row.appendChild(cell);
+                });
+
+                const editCell = document.createElement("th");
+                const editLink = document.createElement("a");
+                editLink.href = "#";
+                editLink.textContent = "Edit";
+                editLink.addEventListener("click", event => {
+                    event.preventDefault();
+                    beginEdit(movie.id);
+                });
+                editCell.appendChild(editLink);
+                row.appendChild(editCell);
+
+                const deleteCell = document.createElement("th");
+                const deleteLink = document.createElement("a");
+                deleteLink.href = "#";
+                deleteLink.textContent = "Delete";
+                deleteLink.addEventListener("click", event => {
+                    event.preventDefault();
+                    movies = movies.filter(item => item.id !== movie.id);
+                    saveMovies();
+                    if (editingId === movie.id) resetForm();
+                    renderMovies();
+                });
+                deleteCell.appendChild(deleteLink);
+                row.appendChild(deleteCell);
+                tbody.appendChild(row);
+            });
+        }
+
+        function beginEdit(id) {
+            const movie = movies.find(item => item.id === id);
+            if (!movie) return;
+            editingId = id;
+            document.getElementById("title").value = movie.title;
+            document.getElementById("director").value = movie.director;
+            document.getElementById("year").value = movie.year;
+            renderGenres(movie.category_id);
+            document.getElementById("submit-button").value = "Save";
+            document.getElementById("cancel-button").hidden = false;
+            document.getElementById("movie-form").scrollIntoView({ behavior: "smooth" });
+            document.getElementById("title").focus();
+        }
+
+        function resetForm() {
+            editingId = null;
+            document.getElementById("movie-form").reset();
+            document.getElementById("error").textContent = "";
+            document.getElementById("cancel-button").hidden = true;
+            renderGenres();
+        }
+
+        document.getElementById("movie-form").addEventListener("submit", event => {
+            event.preventDefault();
+            const data = new FormData(event.currentTarget);
+            const title = String(data.get("title") || "").trim();
+            const director = String(data.get("director") || "").trim();
+            const year = String(data.get("year") || "").trim();
+            const categoryId = Number(data.get("category_id"));
+
+            if (!title || !director || !year || !categoryId) {
+                document.getElementById("error").textContent =
+                    "You have to fill in all the details to store the movie";
+                return;
+            }
+
+            if (editingId !== null) {
+                const movie = movies.find(item => item.id === editingId);
+                if (movie) Object.assign(movie, {
+                    title,
+                    director,
+                    year: Number(year),
+                    category_id: categoryId
+                });
+            } else {
+                const nextId = movies.reduce((max, movie) => Math.max(max, movie.id), 0) + 1;
+                movies.push({
+                    id: nextId,
+                    title,
+                    director,
+                    year: Number(year),
+                    category_id: categoryId
+                });
+            }
+
+            saveMovies();
+            resetForm();
+            renderMovies();
+        });
+
+        document.getElementById("cancel-button").addEventListener("click", resetForm);
+        renderGenres();
+        renderMovies();
+    </script>
+</body>
+
+</html>

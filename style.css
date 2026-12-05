@@ -60,8 +60,33 @@ th {
   border-radius: 10px;
   border: 3px solid #777;
   padding: 10px 40px 25px;
-  /*background-color: #b6e6ff;*/
   background-color: #dce6f7;
+}
+
+@media (max-width: 700px) {
+  body {
+    margin: 8px;
+  }
+  #display {
+    max-width: 100%;
+    box-sizing: border-box;
+    padding: 10px 16px 20px;
+  }
+  table {
+    display: block;
+    overflow-x: auto;
+  }
+  th {
+    min-width: 70px;
+  }
+  h2, h4 {
+    margin-left: 0;
+    margin-right: 0;
+  }
+  hr {
+    margin-left: 0;
+    margin-right: 0;
+  }
 }
 
 input[type="submit"] {
