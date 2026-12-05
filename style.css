@@ -25,7 +25,6 @@ h2 {
   border-radius: 10px 10px 0 0;
   margin: 0 -48px 24px;
   padding: 6px 48px;
-  text-decoration: underline overline dotted aqua;
   text-shadow: 2px 2px 4px dodgerblue;
 }
 h3 {
@@ -61,7 +60,31 @@ th {
 .blueShadow {
   padding: 6px 8px;
   text-shadow: 2px 2px 4px dodgerblue;
-  text-decoration: underline overline dotted aqua;
+}
+h2,
+.blueShadow {
+  position: relative;
+  text-decoration: none;
+}
+h2::before,
+h2::after,
+.blueShadow::before,
+.blueShadow::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  width: 100%;
+  max-width: 180px;
+  border-top: 1px dotted aqua;
+  transform: translateX(-50%);
+}
+h2::before,
+.blueShadow::before {
+  top: -4px;
+}
+h2::after,
+.blueShadow::after {
+  bottom: -4px;
 }
 #display {
   margin-left: auto;
